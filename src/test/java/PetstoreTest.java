@@ -9,8 +9,8 @@ import static org.hamcrest.Matchers.equalTo;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class PetstoreTest {
 
-    static int petId;
-    static int orderId;
+        static long petId;
+        static long orderId;
     static String username = "hermione";
 
     @BeforeAll
@@ -34,10 +34,11 @@ public class PetstoreTest {
                 .post("/pet");
 
         response.then()
-                .statusCode(200)
-                .body("name", equalTo("Bichento"));
+                .statusCode(200);
 
-        petId = response.jsonPath().getInt("id");
+        System.out.println("Pet criado: " + response.getBody().asString());
+        petId = response.jsonPath().getLong("id");
+        Assertions.assertTrue(petId > 0, "petId deve ser maior que 0");
     }
 
     @Test
@@ -61,6 +62,7 @@ public class PetstoreTest {
                 .post("/user");
 
         response.then().statusCode(200);
+        System.out.println("Usuário criado: " + response.getBody().asString());
     }
 
     @Test
@@ -80,11 +82,11 @@ public class PetstoreTest {
         .when()
                 .post("/store/order");
 
-        response.then()
-                .statusCode(200)
-                .body("petId", equalTo(petId));
-
-        orderId = response.jsonPath().getInt("id");
+        response.then().statusCode(200);
+        System.out.println("Pedido criado: " + response.getBody().asString());
+        long respPetId = response.jsonPath().getLong("petId");
+        Assertions.assertEquals(petId, respPetId, "petId no pedido deve corresponder ao pet criado");
+        orderId = response.jsonPath().getLong("id");
     }
 
     @Test
@@ -94,10 +96,11 @@ public class PetstoreTest {
         .when()
                 .get("/pet/" + petId);
 
-        response.then()
-                .statusCode(200)
-                .body("id", equalTo(petId))
-                .body("name", equalTo("Bichento"));
+        response.then().statusCode(200);
+        System.out.println("Resposta consultarPet: " + response.getBody().asString());
+        long foundId = response.jsonPath().getLong("id");
+        Assertions.assertEquals(petId, foundId, "ID do pet consultado deve ser igual ao criado");
+        Assertions.assertEquals("Bichento", response.jsonPath().getString("name"));
     }
 
     @Test
@@ -107,9 +110,11 @@ public class PetstoreTest {
         .when()
                 .get("/store/order/" + orderId);
 
-        response.then()
-                .statusCode(200)
-                .body("id", equalTo(orderId))
-                .body("petId", equalTo(petId));
+        response.then().statusCode(200);
+        System.out.println("Resposta consultarOrdem: " + response.getBody().asString());
+        long foundOrderId = response.jsonPath().getLong("id");
+        long foundOrderPetId = response.jsonPath().getLong("petId");
+        Assertions.assertEquals(orderId, foundOrderId, "ID do pedido consultado deve ser igual ao criado");
+        Assertions.assertEquals(petId, foundOrderPetId, "petId no pedido consultado deve corresponder ao pet criado");
 }
 }
